@@ -229,6 +229,64 @@ class ArchiveTestCase(unittest.TestCase):
         with self.no_repo_archive(), mock.patch.object(offline, "_candidates_from_common_host", lambda: [nested]):
             self.assertEqual(find_archive(None), os.path.abspath(nested))
 
+    def test_common_host_candidates_windows(self):
+        prog_data = os.path.join(self.tmp, "ProgramData")
+        with mock.patch.object(offline.sys, "platform", "win32"), \
+                mock.patch.dict(os.environ, {"ProgramData": prog_data}):
+            self.assertEqual(
+                offline._candidates_from_common_host(),
+                [os.path.join(prog_data, "Jellyfin", "Server", "data", "bangumi", "archive")],
+            )
+
+    def test_common_host_candidates_unix(self):
+        mac_archive = os.path.join(
+            self.tmp, "home", "Library", "Application Support",
+            "jellyfin", "data", "bangumi", "archive",
+        )
+        for platform in ("linux", "darwin"):
+            def expanduser(path):
+                self.assertEqual(
+                    path,
+                    "~/Library/Application Support/jellyfin/data/bangumi/archive",
+                )
+                return mac_archive
+
+            with mock.patch.object(offline.sys, "platform", platform), \
+                    mock.patch.object(offline.os.path, "expanduser", expanduser):
+                self.assertEqual(
+                    offline._candidates_from_common_host(),
+                    [
+                        "/config/data/bangumi/archive",
+                        "/var/lib/jellyfin/data/bangumi/archive",
+                        "/var/lib/jellyfin/bangumi/archive",
+                        mac_archive,
+                    ],
+                )
+
+    def test_explicit_archive_beats_host_candidate(self):
+        host_archive = os.path.join(self.tmp, "host", "data", "bangumi", "archive")
+        explicit = os.path.join(self.tmp, "explicit")
+        write_archive(host_archive, SUBJECTS, EPISODES)
+        write_archive(explicit, SUBJECTS, EPISODES)
+        with self.no_repo_archive(), \
+                mock.patch.object(offline, "_candidates_from_common_host", lambda: [host_archive]):
+            self.assertEqual(find_archive(None, explicit), os.path.abspath(explicit))
+
+    def test_bad_archive_env_falls_back_to_common_host(self):
+        nested = os.path.join(self.tmp, "host", "data", "bangumi", "archive")
+        write_archive(nested, SUBJECTS, EPISODES)
+        gone = os.path.join(self.tmp, "gone")
+        with self.no_repo_archive(), \
+                mock.patch.dict(os.environ, {
+                    offline.ARCHIVE_ENV: gone,
+                    offline.ARCHIVE_ROOT_ENV: "",
+                    offline.ARCHIVE_SEARCH_ENV: "",
+                }), mock.patch.object(offline, "_candidates_from_common_host", lambda: [nested]):
+            self.assertEqual(find_archive(None), os.path.abspath(nested))
+        statuses = [(item["label"], item["status"]) for item in offline.attempts()]
+        self.assertIn((offline.ARCHIVE_ENV, "missing"), statuses)
+        self.assertIn(("host", "ok"), statuses)
+
     def test_cleanup_old_indices(self):
         # Create an archive and index it
         idx = ArchiveIndex(self.dir, cache_dir=self.cache)

@@ -580,10 +580,11 @@ jbmid config --unset archive               # 删掉某一项（url/api_key/archi
 ## 9. 开发
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests   # 197 个用例，全部离线（未 pip install -e . 时）
+PYTHONPATH=src python -m unittest discover -s tests   # 239 个用例，全部离线（未 pip install -e . 时）
 ```
 
-CI 在 Python 3.8 / 3.10 / 3.12 上跑同一套测试。目录结构：
+CI 在 Ubuntu 22.04（Python 3.8 / 3.10 / 3.12）与 Windows（Python 3.10）上跑同一套测试，并执行
+`jbmid --version` / `jbmid --help` 冒烟检查。目录结构：
 
 ```text
 src/jellyfin_bangumi_ids/

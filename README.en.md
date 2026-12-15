@@ -623,10 +623,11 @@ movies.
 ## 9. Development
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests   # 197 cases, fully offline (if not pip install -e .)
+PYTHONPATH=src python -m unittest discover -s tests   # 239 cases, fully offline (if not pip install -e .)
 ```
 
-CI runs the same suite on Python 3.8 / 3.10 / 3.12. Layout:
+CI runs the same suite on Ubuntu 22.04 (Python 3.8 / 3.10 / 3.12) and Windows (Python 3.10), plus a
+`jbmid --version` / `--help` smoke check. Layout:
 
 ```text
 src/jellyfin_bangumi_ids/
