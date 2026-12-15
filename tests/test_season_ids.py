@@ -114,7 +114,8 @@ class RunSeasonsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "backup.json")
             run_seasons(jf, bgm, name="某动画", backup_path=path)
-            rows = json.load(open(path))
+            with open(path, encoding="utf-8") as fh:
+                rows = json.load(fh)
         self.assertEqual([r["season"] for r in rows], [1, 2])
         self.assertEqual(rows[0]["kind"], "season")
         self.assertEqual(rows[0]["old"], "200")
